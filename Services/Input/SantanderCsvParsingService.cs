@@ -1,4 +1,5 @@
 ﻿using Common.Dto.Input;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Services.Interfaces.Input;
 using System;
 using System.Collections.Generic;
@@ -117,9 +118,10 @@ namespace Services.Input
             InputTransactionsDto mappedLines = new(DateTime.UtcNow, []);
             InputTransactionDto mappedLine;
 
-            var inputSequence = 0;
+            var sequence = 0;
 
             DateOnly? dateForSequence = null;
+
             foreach (var transactionLine in transactionLines)
             {
                 var isAmountOut = string.IsNullOrWhiteSpace(transactionLine[AmountInCsvIndex]);
@@ -128,16 +130,22 @@ namespace Services.Input
 
                 var transactionLineDate = DateOnly.ParseExact(transactionLine[DateCsvIndex], DATETIME_FORMAT);
 
+                if (!dateForSequence.HasValue || !dateForSequence.Equals(transactionLineDate))
+                {
+                    dateForSequence = transactionLineDate;
+                    sequence = 0;
+                }
+
                 mappedLine = new(
                      transactionLineDate,
-                     inputSequence,
+                     sequence,
                      ParseAmount(transactionLine[amountNumberIndex]) * amountMultiplier,
                      transactionLine[ReferenceCsvIndex],
                      ParseAmount(transactionLine[BalanceCsvIndex])
                 );
 
                 mappedLines.Transactions.Add(mappedLine);
-                inputSequence++;
+                sequence++;
             }
 
             return mappedLines;
